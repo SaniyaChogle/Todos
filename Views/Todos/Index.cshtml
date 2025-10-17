@@ -1,0 +1,196 @@
+@model IEnumerable<Todos.Models.Todo>
+
+@{
+    ViewData["Title"] = "Todos";
+}
+
+<h2>Todos Management</h2>
+
+<div>
+    <button id="btnAdd" class="btn btn-primary mb-3">Add New Todo</button>
+</div>
+
+<div id="todoForm" style="display:none; margin-bottom:20px;">
+    <input type="hidden" id="Id" />
+    <div class="form-group mb-3">
+        <label>Notes</label>
+        <input type="text" id="Notes" class="form-control" placeholder="Enter todo notes" />
+    </div>
+    <div class="form-group mb-3">
+        <label>Assigned To</label>
+        <input type="text" id="AssignedTo" class="form-control" placeholder="Enter assigned person" />
+    </div>
+    <div class="form-group mb-3">
+        <label>Due Date</label>
+        <input type="date" id="DueDate" class="form-control" />
+    </div>
+    <div class="form-group mb-3">
+        <div class="form-check">
+            <input type="checkbox" id="IsCompleted" class="form-check-input" />
+            <label class="form-check-label" for="IsCompleted">Completed</label>
+        </div>
+    </div>
+    <button id="btnSave" class="btn btn-success mt-2">Save</button>
+    <button id="btnCancel" class="btn btn-secondary mt-2">Cancel</button>
+</div>
+
+<table class="table table-bordered" id="todoTable">
+    <thead>
+        <tr>
+            <th>Notes</th>
+            <th>Assigned To</th>
+            <th>Completed</th>
+            <th>Due Date</th>
+            <th>Days Until Due</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // This function runs when the document is fully loaded
+            loadTodos();
+
+            $('#btnAdd').click(function () {
+                clearForm();
+                $('#todoForm').show(); // when "Add New Todo" button is clicked show the create todo form
+                $('#btnAdd').hide(); // when form is visible after button click, hide "Add New Todo" button 
+            });
+
+            $('#btnCancel').click(function () {
+                $('#todoForm').hide();  //opposite of above add function
+                $('#btnAdd').show();
+                clearForm();
+            });
+
+            $('#btnSave').click(function () {
+                saveTodo();
+            });
+        });
+
+        function loadTodos() {
+                 // Makes an HTTP GET request to the URL /Todos/GetTodos expecting JSON data.
+                // When successful, the data callback parameter receives the array of todo objects.
+            $.getJSON('/Todos/GetTodos', function (data) {
+                var rows = '';
+
+                //Iterate over each todo:
+                // loops through all todo items in the received data array.
+                $.each(data, function (i, todo) { 
+                    //Calculate and format due date info:
+                     //Converts todo.dueDate into a JavaScript Date object dueDate.
+                    var dueDate = new Date(todo.dueDate);
+
+                    //Creates a today Date object representing the current time.
+                    var today = new Date(); 
+
+                    // Computes daysUntilDue by subtracting current time from the due date and converting milliseconds to days.
+                    var daysUntilDue = Math.ceil((dueDate - today) / (1000 * 60 * 60 * 24));
+
+                    // "Overdue" if the due date has passed,
+                     // "Today" if due date is the current day,
+                     // Or the number of days remaining followed by "days".
+                    var daysText = daysUntilDue < 0 ? 'Overdue' : daysUntilDue === 0 ? 'Today' : daysUntilDue + ' days';
+                     
+                     //Build an HTML table row string with todo details:
+                    rows += `<tr>
+                            <td>${todo.notes}</td>
+                            <td>${todo.assignedTo}</td>
+                            <td>${todo.isCompleted ? 'Yes' : 'No'}</td>
+                            <td>${dueDate.toLocaleDateString()}</td>
+                            <td>${daysText}</td>
+                            <td>
+                                <button class="btn btn-sm btn-primary" onclick="editTodo(${todo.id}, '${todo.notes.replace(/'/g, "\\'")}', '${todo.assignedTo.replace(/'/g, "\\'")}', '${todo.dueDate}', ${todo.isCompleted})">Edit</button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteTodo(${todo.id})">Delete</button>
+                            </td>
+                        </tr>`;
+                });
+
+                // Update the DOM:
+                // After processing all todos, the table body inside element with ID todoTable is populated with the built rows by using html(rows).
+                $('#todoTable tbody').html(rows);
+            });
+        }
+
+        function clearForm() {
+            $('#Id').val('0');
+            $('#Notes').val('');
+            $('#AssignedTo').val('');
+            $('#DueDate').val('');
+            $('#IsCompleted').prop('checked', false);
+        }
+
+        function saveTodo() {
+            var todo = {
+                Id: parseInt($('#Id').val()),
+                Notes: $('#Notes').val(),
+                AssignedTo: $('#AssignedTo').val(),
+                DueDate: $('#DueDate').val(),
+                IsCompleted: $('#IsCompleted').is(':checked')
+            };
+
+            if (!todo.Notes || !todo.AssignedTo || !todo.DueDate) {
+                alert('Please fill all required fields.');
+                return;
+            }
+
+            $.ajax({
+                type: 'POST',
+                url: '/Todos/AddOrEdit',
+                contentType: 'application/json',
+                data: JSON.stringify(todo),
+                success: function (response) {
+                    if (response.success) {
+                        alert(response.message);
+                        $('#todoForm').hide();
+                        $('#btnAdd').show();
+                        loadTodos();
+                        clearForm();
+                    } else {
+                        alert('Operation failed: ' + response.message);
+                    }
+                },
+                error: function () {
+                    alert('An error occurred while saving the todo.');
+                }
+            });
+        }
+            
+            //populate form for editing todo
+        function editTodo(id, notes, assignedTo, dueDate, isCompleted) {
+
+            $('#Id').val(id);
+            $('#Notes').val(notes);
+            $('#AssignedTo').val(assignedTo);
+            $('#DueDate').val(dueDate.split('T')[0]); // Extract date part from ISO string
+            $('#IsCompleted').prop('checked', isCompleted);
+            $('#todoForm').show();
+            $('#btnAdd').hide();
+        }
+
+        function deleteTodo(id) {
+            if (confirm('Are you sure you want to delete this todo?')) {
+                $.ajax({
+                    type: 'POST',
+                    url: '/Todos/DeleteApi',
+                    contentType: 'application/json',
+                    data: JSON.stringify(id),
+                    success: function (response) {
+                        if (response.success) {
+                            alert(response.message);
+                            loadTodos();
+                        } else {
+                            alert('Delete failed: ' + response.message);
+                        }
+                    },
+                    error: function () {
+                        alert('An error occurred while deleting the todo.');
+                    }
+                });
+            }
+        }
+    </script>
+}

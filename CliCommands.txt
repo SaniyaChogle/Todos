@@ -1,0 +1,25 @@
+dotnet new mvc -o Todos -> new mvc project with new folder
+dotnet run
+ dotnet run --configuration debug -> to run in debug mode
+
+CTRL+L -> to bring back the AI agent on the screen 
+
+dotnet add package Microsoft.EntityFrameworkCore
+dotnet add package Microsoft.EntityFrameworkCore.SqlServer
+dotnet add package Microsoft.EntityFrameworkCore.Tools
+
+Steps to make an asp.net core mvc project:
+1. Add EF Core SQL Server and Tools packages to project
+2. Create/adjust `Models/Todo.cs` entity with fields
+3. Create `Data/AppDbContext.cs` with `DbSet<Todo>`
+4. Add connection string in appsettings.Development.json
+5. Register DbContext in Program.cs with SQL Server
+6. Create initial EF Core migration for Todo
+7. Apply migration to LocalDB database
+8. Implement `TodosController` with async CRUD actions
+9. Create Razor views for Todos CRUD
+10. Add Todos link to navbar in _Layout.cshtml
+11. Run app and verify CRUD works end-to-end
+
+
+
