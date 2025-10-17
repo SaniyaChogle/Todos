@@ -3,6 +3,7 @@ dotnet run
  dotnet run --configuration debug -> to run in debug mode
 
 CTRL+L -> to bring back the AI agent on the screen 
+CTRL + C -> terminate the terminal
 
 dotnet add package Microsoft.EntityFrameworkCore
 dotnet add package Microsoft.EntityFrameworkCore.SqlServer
@@ -21,5 +22,12 @@ Steps to make an asp.net core mvc project:
 10. Add Todos link to navbar in _Layout.cshtml
 11. Run app and verify CRUD works end-to-end
 
+
+Making Git Repository:
+1. $git init;
+2. create .gitignore file for .NET project
+3. Add all projects file to git : $git add . 
+4. Check what files have been staged: $git status
+5. 
 
 
